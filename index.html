@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+
+<title>KCR IPTV</title>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#0d0d0d;
+    color:#fff;
+    font-family:sans-serif;
+}
+
+header{
+    padding:15px;
+    background:#111;
+    position:sticky;
+    top:0;
+    z-index:999;
+}
+
+h1{
+    font-size:22px;
+    margin-bottom:10px;
+}
+
+#search{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:#222;
+    color:#fff;
+    font-size:16px;
+}
+
+.player-box{
+    width:100%;
+    background:#000;
+    position:relative;
+}
+
+video{
+    width:100%;
+    height:230px;
+    background:#000;
+}
+
+.controls{
+    display:flex;
+    gap:10px;
+    padding:10px;
+}
+
+.controls button{
+    flex:1;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:#222;
+    color:#fff;
+    font-size:16px;
+}
+
+.channel-list{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+    padding:10px;
+}
+
+.card{
+    background:#1a1a1a;
+    border-radius:15px;
+    overflow:hidden;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.card:hover{
+    transform:scale(1.03);
+}
+
+.card img{
+    width:100%;
+    height:120px;
+    object-fit:cover;
+}
+
+.card p{
+    padding:10px;
+    font-size:15px;
+}
+
+@media(min-width:700px){
+
+.channel-list{
+    grid-template-columns:repeat(4,1fr);
+}
+
+video{
+    height:500px;
+}
+
+}
+
+</style>
+</head>
+<body>
+
+<header>
+
+<h1>KCR IPTV</h1>
+
+<input type="text" id="search" placeholder="ค้นหาช่อง...">
+
+</header>
+
+<div class="player-box">
+
+<video id="video" controls autoplay playsinline></video>
+
+<div class="controls">
+
+<button onclick="toggleFullscreen()">⛶ เต็มจอ</button>
+
+<button onclick="reloadVideo()">↻ รีโหลด</button>
+
+<button onclick="toggleMute()">🔊 เสียง</button>
+
+</div>
+
+</div>
+
+<div class="channel-list" id="channels"></div>
+
+<script>
+
+const video = document.getElementById("video");
+
+let hls;
+let dashPlayer;
+let currentUrl = "";
+
+const channels = [
+
+{
+name:"CH7 HD",
+img:"https://picsum.photos/400/250?1",
+url:"https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+},
+
+{
+name:"Movie",
+img:"https://picsum.photos/400/250?2",
+url:"https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.mpd"
+},
+
+{
+name:"SPORT",
+img:"https://picsum.photos/400/250?3",
+url:"https://test-streams.mux.dev/test_001/stream.m3u8"
+}
+
+];
+
+function renderChannels(list){
+
+const container = document.getElementById("channels");
+
+container.innerHTML = "";
+
+list.forEach(item=>{
+
+container.innerHTML += `
+
+<div class="card" onclick="playVideo('${item.url}')">
+
+<img src="${item.img}">
+
+<p>${item.name}</p>
+
+</div>
+
+`;
+
+});
+
+}
+
+renderChannels(channels);
+
+function destroyPlayers(){
+
+if(hls){
+    hls.destroy();
+    hls = null;
+}
+
+if(dashPlayer){
+    dashPlayer.reset();
+    dashPlayer = null;
+}
+
+video.pause();
+video.removeAttribute("src");
+video.load();
+
+}
+
+function playVideo(url){
+
+currentUrl = url;
+
+destroyPlayers();
+
+if(url.includes(".m3u8")){
+
+    if(Hls.isSupported()){
+
+        hls = new Hls({
+            maxBufferLength:30
+        });
+
+        hls.loadSource(url);
+
+        hls.attachMedia(video);
+
+        hls.on(Hls.Events.MANIFEST_PARSED,function(){
+
+            video.play();
+
+        });
+
+    }else{
+
+        video.src = url;
+        video.play();
+
+    }
+
+}
+
+else if(url.includes(".mpd")){
+
+    dashPlayer = dashjs.MediaPlayer().create();
+
+    dashPlayer.initialize(video,url,true);
+
+}
+
+else{
+
+    video.src = url;
+    video.play();
+
+}
+
+}
+
+function reloadVideo(){
+
+if(currentUrl){
+
+    playVideo(currentUrl);
+
+}
+
+}
+
+function toggleMute(){
+
+video.muted = !video.muted;
+
+}
+
+function toggleFullscreen(){
+
+if(video.requestFullscreen){
+
+    video.requestFullscreen();
+
+}
+
+}
+
+document.getElementById("search").addEventListener("input",function(){
+
+const value = this.value.toLowerCase();
+
+const filtered = channels.filter(item=>
+
+item.name.toLowerCase().includes(value)
+
+);
+
+renderChannels(filtered);
+
+});
+
+playVideo(channels[0].url);
+
+</script>
+
+</body>
+</html>
